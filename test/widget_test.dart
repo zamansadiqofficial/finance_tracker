@@ -151,6 +151,62 @@ void main() {
     );
   });
 
+  testWidgets('transactions are grouped under category headers', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = Get.find<TransactionController>();
+    final now = DateTime.now();
+    final transactions = [
+      FinanceTransaction(
+        id: 'food-1',
+        title: 'Groceries',
+        amount: 25,
+        category: 'Food & drink',
+        date: now,
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'transport-1',
+        title: 'Bus',
+        amount: 4,
+        category: 'Transport',
+        date: now.subtract(const Duration(days: 1)),
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'food-2',
+        title: 'Coffee',
+        amount: 5,
+        category: 'Food & drink',
+        date: now.subtract(const Duration(days: 2)),
+        type: TransactionType.expense,
+      ),
+    ];
+    for (final transaction in transactions) {
+      await controller.addTransaction(transaction);
+    }
+
+    await pumpDashboard(tester);
+    final seeAll = find.text('See all');
+    await tester.ensureVisible(seeAll);
+    await tester.tap(seeAll);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('transaction-category-Food & drink')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('transaction-category-Transport')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('splash screen automatically opens the dashboard', (
     tester,
   ) async {
