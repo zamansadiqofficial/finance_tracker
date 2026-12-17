@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:finance_tracker/controllers/transaction_controller.dart';
 import 'package:finance_tracker/data/models/transaction_model.dart';
 import 'package:finance_tracker/main.dart';
+import 'package:finance_tracker/utils/formatters.dart';
 
 Future<void> pumpDashboard(WidgetTester tester) async {
   await tester.pumpWidget(const FinanceTrackerApp());
@@ -35,6 +36,119 @@ void main() {
     expect(find.text('PENNYWISE'), findsOneWidget);
     expect(find.text('Available balance'), findsOneWidget);
     expect(find.text('Your activity starts here'), findsOneWidget);
+  });
+
+  testWidgets('spending chart filters expenses by day, week, and month', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = Get.find<TransactionController>();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekStart = DateTime(
+      today.year,
+      today.month,
+      today.day - today.weekday + 1,
+    );
+    final transactions = [
+      FinanceTransaction(
+        id: 'today-expense',
+        title: 'Today expense',
+        amount: 12,
+        category: 'Food & drink',
+        date: today,
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'week-expense',
+        title: 'Week expense',
+        amount: 23,
+        category: 'Transport',
+        date: weekStart,
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'month-expense',
+        title: 'Month expense',
+        amount: 35,
+        category: 'Bills',
+        date: DateTime(now.year, now.month, 1),
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'old-expense',
+        title: 'Earlier expense',
+        amount: 57,
+        category: 'Shopping',
+        date: DateTime(now.year, now.month, 0),
+        type: TransactionType.expense,
+      ),
+      FinanceTransaction(
+        id: 'today-income',
+        title: 'Today income',
+        amount: 1000,
+        category: 'Salary',
+        date: today,
+        type: TransactionType.income,
+      ),
+    ];
+    for (final transaction in transactions) {
+      await controller.addTransaction(transaction);
+    }
+
+    double totalFor(bool Function(DateTime) includesDate) => transactions
+        .where(
+          (transaction) =>
+              !transaction.isIncome && includesDate(transaction.date),
+        )
+        .fold<double>(0, (total, transaction) => total + transaction.amount);
+
+    await pumpDashboard(tester);
+
+    expect(
+      find.text(
+        formatMoney(
+          totalFor((date) => date.year == now.year && date.month == now.month),
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Day'));
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        formatMoney(
+          totalFor(
+            (date) =>
+                date.year == today.year &&
+                date.month == today.month &&
+                date.day == today.day,
+          ),
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        formatMoney(
+          totalFor(
+            (date) =>
+                !date.isBefore(weekStart) &&
+                date.isBefore(weekStart.add(const Duration(days: 7))),
+          ),
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('splash screen automatically opens the dashboard', (

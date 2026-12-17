@@ -13,34 +13,19 @@ class SplashView extends StatefulWidget {
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _entrance;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
+class _SplashViewState extends State<SplashView> {
   Timer? _navigationTimer;
   bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
-    _entrance = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 850),
-    );
-    _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOut);
-    _scale = Tween<double>(
-      begin: .82,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _entrance, curve: Curves.easeOutBack));
-    _entrance.forward();
     _navigationTimer = Timer(const Duration(seconds: 4), _openDashboard);
   }
 
   @override
   void dispose() {
     _navigationTimer?.cancel();
-    _entrance.dispose();
     super.dispose();
   }
 
@@ -88,7 +73,7 @@ class _SplashViewState extends State<SplashView>
                         ),
                         SizedBox(width: 9),
                         Text(
-                          'PENNYWISE',
+                          'FinTrack',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -99,17 +84,7 @@ class _SplashViewState extends State<SplashView>
                       ],
                     ),
                     const Spacer(flex: 2),
-                    AnimatedBuilder(
-                      animation: _entrance,
-                      builder: (context, child) => Opacity(
-                        opacity: _fade.value,
-                        child: Transform.scale(
-                          scale: _scale.value,
-                          child: child,
-                        ),
-                      ),
-                      child: const _WelcomeArtwork(),
-                    ),
+                    const _WelcomeArtwork(),
                     const SizedBox(height: 36),
                     const Text(
                       'Make every dollar\nmake sense.',

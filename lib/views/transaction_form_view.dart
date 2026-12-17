@@ -107,8 +107,10 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               TextFormField(
                 controller: _titleController,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'e.g. Weekly groceries',
+                decoration: InputDecoration(
+                  hintText: _type.value == TransactionType.expense
+                      ? 'e.g. Weekly groceries'
+                      : 'e.g. Salary',
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
